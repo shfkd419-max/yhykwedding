@@ -457,6 +457,9 @@
     const viewerImage = $('#viewerImage');
     const viewerLoading = $('#viewerLoading');
     const content = $('#viewerContent');
+    const zoomInButton = $('#viewerZoomIn');
+    const zoomOutButton = $('#viewerZoomOut');
+    const zoomResetButton = $('#viewerZoomReset');
 
     $('#viewerClose').addEventListener('click', closeViewer);
     $('#viewerPrev').addEventListener('click', () => navigateViewer('prev'));
@@ -479,6 +482,19 @@
       if (e.key === 'ArrowLeft' && viewerScale === 1) navigateViewer('prev');
       if (e.key === 'ArrowRight' && viewerScale === 1) navigateViewer('next');
     });
+
+    // Visible zoom controls provide a reliable fallback to touch gestures.
+    const changeViewerZoom = (factor) => {
+      viewerScale = Math.min(4, Math.max(1, viewerScale * factor));
+      if (viewerScale === 1) {
+        viewerTranslateX = 0;
+        viewerTranslateY = 0;
+      }
+      applyViewerTransform();
+    };
+    zoomInButton.addEventListener('click', () => changeViewerZoom(1.5));
+    zoomOutButton.addEventListener('click', () => changeViewerZoom(1 / 1.5));
+    zoomResetButton.addEventListener('click', resetViewerZoom);
 
     // Pinch to zoom, drag to pan, and one-finger swipe to change photos.
     let pinchStartDistance = 0;
