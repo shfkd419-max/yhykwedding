@@ -38,42 +38,33 @@
      ═══════════════════════════════════════════ */
 
   function loadImagesFromFolder(folder, maxAttempts = 50) {
-    return new Promise(async resolve => {
-      const images = [];
-      let current = 1;
-      let consecutiveFails = 0;
-      const batchSize = 5;
+    return new Promise(resolve => {
+        const images = [];
+        let current = 1;
+        let consecutiveFails = 0;
 
-      // Check a small batch of numbered images at the same time.
-      // This avoids waiting for every image request one by one.
-      while (current <= maxAttempts && consecutiveFails < 3) {
-        const batch = [];
-        for (let i = 0; i < batchSize && current <= maxAttempts; i++, current++) {
-          const number = current;
-          batch.push(new Promise(done => {
+        function tryNext() {
+            if (current > maxAttempts || consecutiveFails >= 3) {
+                resolve(images);
+                return;
+            }
             const img = new Image();
-            const path = `images/${folder}/${number}.jpg`;
-            img.onload = () => done({ number, path, loaded: true });
-            img.onerror = () => done({ number, path, loaded: false });
+            const path = `images/${folder}/${current}.jpg`;
+            img.onload = function() {
+                images.push(path);
+                consecutiveFails = 0;
+                current++;
+                tryNext();
+            };
+            img.onerror = function() {
+                consecutiveFails++;
+                current++;
+                tryNext();
+            };
             img.src = path;
-          }));
         }
 
-        const results = await Promise.all(batch);
-        results.sort((a, b) => a.number - b.number);
-
-        for (const result of results) {
-          if (result.loaded) {
-            images.push(result.path);
-            consecutiveFails = 0;
-          } else {
-            consecutiveFails++;
-            if (consecutiveFails >= 3) break;
-          }
-        }
-      }
-
-      resolve(images);
+        tryNext();
     });
   }
 
