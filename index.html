@@ -51,6 +51,20 @@
     </div>
   </div>
 
+  <!-- ═══ 지도 확대 뷰어 ═══ -->
+  <div class="map-zoom-viewer" id="mapZoomViewer" role="dialog" aria-modal="true" aria-label="약도 확대 보기">
+    <button class="map-zoom-close" id="mapZoomClose" aria-label="닫기">&times;</button>
+    <div class="map-zoom-controls">
+      <button type="button" id="mapZoomOut" aria-label="축소">−</button>
+      <button type="button" id="mapZoomReset" aria-label="원래 크기">초기화</button>
+      <button type="button" id="mapZoomIn" aria-label="확대">+</button>
+    </div>
+    <div class="map-zoom-stage" id="mapZoomStage">
+      <img id="mapZoomImage" src="" alt="확대된 약도">
+    </div>
+    <p class="map-zoom-hint">두 손가락으로 확대하고, 확대 후 드래그해 이동하세요.</p>
+  </div>
+
   <!-- ═══ 메인 콘텐츠 ═══ -->
   <main class="main-container">
 
