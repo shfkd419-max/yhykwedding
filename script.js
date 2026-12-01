@@ -397,6 +397,8 @@
   let viewerScale = 1;
   let viewerTranslateX = 0;
   let viewerTranslateY = 0;
+  let viewerScrollY = 0;
+  let viewerHistoryEntry = false;
 
   function applyViewerTransform() {
     const img = $('#viewerImage');
@@ -413,16 +415,30 @@
   function openViewer(images, index) {
     viewerImages = images;
     viewerIndex = index;
+    viewerScrollY = window.scrollY;
     resetViewerZoom();
     showViewerImage();
+    document.body.style.top = `-${viewerScrollY}px`;
     $('#photoViewer').classList.add('active');
     document.body.classList.add('no-scroll');
+    history.pushState({ ...(history.state || {}), photoViewerOpen: true }, '', window.location.href);
+    viewerHistoryEntry = true;
   }
 
-  function closeViewer() {
+  function closeViewer(fromPopState = false) {
+    if (!$('#photoViewer').classList.contains('active')) return;
     $('#photoViewer').classList.remove('active');
     document.body.classList.remove('no-scroll');
+    document.body.style.top = '';
+    document.documentElement.style.scrollBehavior = 'auto';
+    window.scrollTo(0, viewerScrollY);
+    document.documentElement.style.scrollBehavior = '';
     resetViewerZoom();
+
+    if (viewerHistoryEntry) {
+      viewerHistoryEntry = false;
+      if (!fromPopState) history.back();
+    }
   }
 
   function showViewerImage() {
@@ -461,7 +477,10 @@
     const zoomOutButton = $('#viewerZoomOut');
     const zoomResetButton = $('#viewerZoomReset');
 
-    $('#viewerClose').addEventListener('click', closeViewer);
+    $('#viewerClose').addEventListener('click', () => closeViewer());
+    window.addEventListener('popstate', () => {
+      if (viewer.classList.contains('active')) closeViewer(true);
+    });
     $('#viewerPrev').addEventListener('click', () => navigateViewer('prev'));
     $('#viewerNext').addEventListener('click', () => navigateViewer('next'));
 
