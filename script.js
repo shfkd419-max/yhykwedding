@@ -419,8 +419,10 @@
     resetViewerZoom();
     showViewerImage();
     document.body.style.top = `-${viewerScrollY}px`;
-    $('#photoViewer').classList.add('active');
     document.body.classList.add('no-scroll');
+    $('#photoViewer').classList.add('active');
+
+    // Add one same-page history entry so the device Back action closes only the viewer.
     history.pushState({ ...(history.state || {}), photoViewerOpen: true }, '', window.location.href);
     viewerHistoryEntry = true;
   }
@@ -430,10 +432,13 @@
     $('#photoViewer').classList.remove('active');
     document.body.classList.remove('no-scroll');
     document.body.style.top = '';
-    document.documentElement.style.scrollBehavior = 'auto';
-    window.scrollTo(0, viewerScrollY);
-    document.documentElement.style.scrollBehavior = '';
     resetViewerZoom();
+
+    // Wait until the fixed-body layout is released before restoring the saved position.
+    requestAnimationFrame(() => {
+      window.scrollTo(0, viewerScrollY);
+      requestAnimationFrame(() => window.scrollTo(0, viewerScrollY));
+    });
 
     if (viewerHistoryEntry) {
       viewerHistoryEntry = false;
@@ -473,10 +478,6 @@
     const viewerImage = $('#viewerImage');
     const viewerLoading = $('#viewerLoading');
     const content = $('#viewerContent');
-    const zoomInButton = $('#viewerZoomIn');
-    const zoomOutButton = $('#viewerZoomOut');
-    const zoomResetButton = $('#viewerZoomReset');
-
     $('#viewerClose').addEventListener('click', () => closeViewer());
     window.addEventListener('popstate', () => {
       if (viewer.classList.contains('active')) closeViewer(true);
@@ -501,19 +502,6 @@
       if (e.key === 'ArrowLeft' && viewerScale === 1) navigateViewer('prev');
       if (e.key === 'ArrowRight' && viewerScale === 1) navigateViewer('next');
     });
-
-    // Visible zoom controls provide a reliable fallback to touch gestures.
-    const changeViewerZoom = (factor) => {
-      viewerScale = Math.min(4, Math.max(1, viewerScale * factor));
-      if (viewerScale === 1) {
-        viewerTranslateX = 0;
-        viewerTranslateY = 0;
-      }
-      applyViewerTransform();
-    };
-    zoomInButton.addEventListener('click', () => changeViewerZoom(1.5));
-    zoomOutButton.addEventListener('click', () => changeViewerZoom(1 / 1.5));
-    zoomResetButton.addEventListener('click', resetViewerZoom);
 
     // Pinch to zoom, drag to pan, and one-finger swipe to change photos.
     let pinchStartDistance = 0;
