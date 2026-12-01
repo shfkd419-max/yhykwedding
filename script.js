@@ -506,6 +506,9 @@
     const mapLightbox = $('#locationMapLightbox');
     const mapLightboxImage = $('#locationMapLightboxImage');
     const mapLightboxClose = $('#locationMapLightboxClose');
+    const mapZoomInButton = $('#locationMapZoomIn');
+    const mapZoomOutButton = $('#locationMapZoomOut');
+    const mapZoomResetButton = $('#locationMapZoomReset');
     mapImg.src = 'images/location/1.jpg';
 
     const openMapLightbox = () => {
@@ -556,6 +559,18 @@
       const dy = touches[0].clientY - touches[1].clientY;
       return Math.hypot(dx, dy);
     };
+
+    const changeMapZoom = (factor) => {
+      mapScale = Math.min(5, Math.max(1, mapScale * factor));
+      if (mapScale === 1) {
+        mapTranslateX = 0;
+        mapTranslateY = 0;
+      }
+      applyMapTransform();
+    };
+    mapZoomInButton.addEventListener('click', () => changeMapZoom(1.5));
+    mapZoomOutButton.addEventListener('click', () => changeMapZoom(1 / 1.5));
+    mapZoomResetButton.addEventListener('click', resetMapZoom);
 
     mapLightboxImage.addEventListener('touchstart', (event) => {
       if (event.touches.length === 2) {
