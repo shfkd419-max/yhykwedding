@@ -44,7 +44,7 @@
         let consecutiveFails = 0;
 
         function tryNext() {
-            if (current > maxAttempts || consecutiveFails >= 3) {
+            if (current > maxAttempts || consecutiveFails >= 1) {
                 resolve(images);
                 return;
             }
