@@ -1355,3 +1355,50 @@ a {
     .section-guestbook { padding: 76px 40px; }
     .section-guestbook .guestbook-title { font-size: 27px; }
 }
+
+
+/* Location map lightbox */
+.location-map {
+    cursor: zoom-in;
+}
+
+.location-map-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(20, 20, 20, 0.88);
+}
+
+.location-map-viewer.is-open {
+    display: flex;
+}
+
+.location-map-viewer img {
+    display: block;
+    max-width: 96vw;
+    max-height: 88vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 6px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+}
+
+.location-map-viewer-close {
+    position: absolute;
+    top: max(16px, env(safe-area-inset-top));
+    right: 18px;
+    width: 42px;
+    height: 42px;
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.35);
+    color: #fff;
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+}
