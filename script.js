@@ -502,31 +502,7 @@
     const w = CONFIG.wedding;
     $('#locationVenue').textContent = w.venue;
     $('#locationAddress').textContent = w.address;
-    const mapImage = $('#locationMapImg');
-    mapImage.src = 'images/location/1.jpg';
-    mapImage.style.cursor = 'zoom-in';
-    mapImage.setAttribute('role', 'button');
-    mapImage.setAttribute('tabindex', '0');
-
-    // Capture map clicks at document level so the map opens reliably
-    // even if another element intercepts the image's bubbling click.
-    if (!document.documentElement.dataset.mapZoomHandler) {
-      document.addEventListener('click', (event) => {
-        const target = event.target.closest('#locationMapImg');
-        if (!target) return;
-        event.preventDefault();
-        event.stopPropagation();
-        openViewer([target.currentSrc || target.src], 0);
-      }, true);
-      document.documentElement.dataset.mapZoomHandler = 'true';
-    }
-    mapImage.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        openViewer([mapImage.currentSrc || mapImage.src], 0);
-      }
-    });
-
+    $('#locationMapImg').src = 'images/location/1.jpg';
     $('#kakaoMapBtn').href = w.mapLinks.kakao || '#';
     $('#naverMapBtn').href = w.mapLinks.naver || '#';
 
