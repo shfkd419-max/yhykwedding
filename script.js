@@ -37,35 +37,36 @@
      Image Auto-Detection
      ═══════════════════════════════════════════ */
 
-  function loadImagesFromFolder(folder, maxAttempts = 50) {
-    return new Promise(resolve => {
-        const images = [];
-        let current = 1;
-        let consecutiveFails = 0;
+  async function loadImagesFromFolder(folder, maxAttempts = 50) {
+    const images = [];
+    const batchSize = 5;
 
-        function tryNext() {
-            if (current > maxAttempts || consecutiveFails >= 1) {
-                resolve(images);
-                return;
-            }
-            const img = new Image();
-            const path = `images/${folder}/${current}.jpg`;
-            img.onload = function() {
-                images.push(path);
-                consecutiveFails = 0;
-                current++;
-                tryNext();
-            };
-            img.onerror = function() {
-                consecutiveFails++;
-                current++;
-                tryNext();
-            };
-            img.src = path;
+    // Check only whether files exist. Do not download full photos here.
+    // The actual photo elements load later using their existing lazy-loading
+    // and scroll-reveal behavior.
+    for (let start = 1; start <= maxAttempts; start += batchSize) {
+      const numbers = Array.from(
+        { length: Math.min(batchSize, maxAttempts - start + 1) },
+        (_, index) => start + index
+      );
+
+      const results = await Promise.all(numbers.map(async number => {
+        const path = `images/${folder}/${number}.jpg`;
+        try {
+          const response = await fetch(path, { method: 'HEAD' });
+          return { number, path, exists: response.ok };
+        } catch (error) {
+          return { number, path, exists: false };
         }
+      }));
 
-        tryNext();
-    });
+      for (const result of results) {
+        if (!result.exists) return images;
+        images.push(result.path);
+      }
+    }
+
+    return images;
   }
 
   /* ═══════════════════════════════════════════
