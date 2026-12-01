@@ -394,12 +394,26 @@
 
   let viewerImages = [];
   let viewerIndex = 0;
-  let touchStartX = 0;
-  let touchEndX = 0;
+  let viewerScale = 1;
+  let viewerTranslateX = 0;
+  let viewerTranslateY = 0;
+
+  function applyViewerTransform() {
+    const img = $('#viewerImage');
+    img.style.transform = `translate(${viewerTranslateX}px, ${viewerTranslateY}px) scale(${viewerScale})`;
+  }
+
+  function resetViewerZoom() {
+    viewerScale = 1;
+    viewerTranslateX = 0;
+    viewerTranslateY = 0;
+    applyViewerTransform();
+  }
 
   function openViewer(images, index) {
     viewerImages = images;
     viewerIndex = index;
+    resetViewerZoom();
     showViewerImage();
     $('#photoViewer').classList.add('active');
     document.body.classList.add('no-scroll');
@@ -408,13 +422,13 @@
   function closeViewer() {
     $('#photoViewer').classList.remove('active');
     document.body.classList.remove('no-scroll');
-    const img = $('#viewerImage');
-    if (img) img.style.transform = '';
+    resetViewerZoom();
   }
 
   function showViewerImage() {
     const img = $('#viewerImage');
     const loading = $('#viewerLoading');
+    resetViewerZoom();
     loading.classList.remove('hidden');
     img.style.opacity = '0';
 
@@ -442,6 +456,7 @@
     const viewer = $('#photoViewer');
     const viewerImage = $('#viewerImage');
     const viewerLoading = $('#viewerLoading');
+    const content = $('#viewerContent');
 
     $('#viewerClose').addEventListener('click', closeViewer);
     $('#viewerPrev').addEventListener('click', () => navigateViewer('prev'));
@@ -461,36 +476,92 @@
     document.addEventListener('keydown', (e) => {
       if (!viewer.classList.contains('active')) return;
       if (e.key === 'Escape') closeViewer();
-      if (e.key === 'ArrowLeft') navigateViewer('prev');
-      if (e.key === 'ArrowRight') navigateViewer('next');
+      if (e.key === 'ArrowLeft' && viewerScale === 1) navigateViewer('prev');
+      if (e.key === 'ArrowRight' && viewerScale === 1) navigateViewer('next');
     });
 
-    // Touch swipe
-    let isSingleTouch = false;
-    const content = $('#viewerContent');
+    // Pinch to zoom, drag to pan, and one-finger swipe to change photos.
+    let pinchStartDistance = 0;
+    let pinchStartScale = 1;
+    let lastTouchX = 0;
+    let lastTouchY = 0;
+    let swipeStartX = 0;
+    let singleFingerGesture = false;
+    let gestureMoved = false;
+
+    const touchDistance = (touches) => {
+      const dx = touches[0].clientX - touches[1].clientX;
+      const dy = touches[0].clientY - touches[1].clientY;
+      return Math.hypot(dx, dy);
+    };
 
     content.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 1) {
-        isSingleTouch = true;
-        touchStartX = e.touches[0].clientX;
-      } else {
-        isSingleTouch = false;
+      if (e.touches.length === 2) {
+        singleFingerGesture = false;
+        gestureMoved = true;
+        pinchStartDistance = touchDistance(e.touches);
+        pinchStartScale = viewerScale;
+      } else if (e.touches.length === 1) {
+        const touch = e.touches[0];
+        singleFingerGesture = viewerScale === 1;
+        gestureMoved = false;
+        swipeStartX = touch.clientX;
+        lastTouchX = touch.clientX;
+        lastTouchY = touch.clientY;
       }
     }, { passive: true });
 
-    content.addEventListener('touchend', (e) => {
-      if (!isSingleTouch) return;
-      touchEndX = e.changedTouches[0].clientX;
-      const diffX = touchStartX - touchEndX;
-      const swipeThreshold = 50;
+    content.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        singleFingerGesture = false;
+        gestureMoved = true;
+        const distance = touchDistance(e.touches);
+        if (pinchStartDistance > 0) {
+          viewerScale = Math.min(4, Math.max(1, pinchStartScale * distance / pinchStartDistance));
+          if (viewerScale === 1) {
+            viewerTranslateX = 0;
+            viewerTranslateY = 0;
+          }
+          applyViewerTransform();
+        }
+      } else if (e.touches.length === 1 && viewerScale > 1) {
+        e.preventDefault();
+        singleFingerGesture = false;
+        gestureMoved = true;
+        const touch = e.touches[0];
+        viewerTranslateX += touch.clientX - lastTouchX;
+        viewerTranslateY += touch.clientY - lastTouchY;
+        lastTouchX = touch.clientX;
+        lastTouchY = touch.clientY;
+        applyViewerTransform();
+      }
+    }, { passive: false });
 
-      if (Math.abs(diffX) > swipeThreshold) {
-        if (diffX > 0) {
-          navigateViewer('next');
-        } else {
-          navigateViewer('prev');
+    content.addEventListener('touchend', (e) => {
+      if (e.touches.length > 0) {
+        if (e.touches.length === 1) {
+          lastTouchX = e.touches[0].clientX;
+          lastTouchY = e.touches[0].clientY;
+        }
+        pinchStartDistance = 0;
+        singleFingerGesture = false;
+        return;
+      }
+
+      if (singleFingerGesture && !gestureMoved && viewerScale === 1 && e.changedTouches.length) {
+        const diffX = swipeStartX - e.changedTouches[0].clientX;
+        if (Math.abs(diffX) > 50) {
+          navigateViewer(diffX > 0 ? 'next' : 'prev');
         }
       }
+      pinchStartDistance = 0;
+      singleFingerGesture = false;
+    });
+
+    content.addEventListener('touchcancel', () => {
+      pinchStartDistance = 0;
+      singleFingerGesture = false;
     });
   }
 
