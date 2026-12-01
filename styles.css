@@ -635,14 +635,14 @@ a {
 }
 
 .location-name {
-    font-size: 18px;
+    font-size: 24px;
     font-weight: 500;
     color: #2c2c2c;
     margin-bottom: 10px;
 }
 
 .location-address {
-    font-size: 14px;
+    font-size: 20px;
     color: #666;
 }
 
