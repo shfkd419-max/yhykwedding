@@ -1149,3 +1149,126 @@ a {
         transform: none !important;
     }
 }
+
+
+/* ═══════════════════════════════════════════
+   Guestbook Section
+   ═══════════════════════════════════════════ */
+.section-guestbook {
+    background-color: #fff;
+    padding: 60px 20px;
+}
+.guestbook-title {
+    font-size: 22px;
+    font-weight: 400;
+    color: #2c2c2c;
+    margin-bottom: 10px;
+}
+.guestbook-subtitle {
+    font-size: 13px;
+    color: #888;
+    text-align: center;
+    margin-bottom: 30px;
+}
+.guestbook-form,
+.guestbook-list {
+    width: 100%;
+    max-width: 520px;
+}
+.guestbook-form {
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+    background: #faf9f7;
+    border: 1px solid #e9e5df;
+    border-radius: 8px;
+}
+.guestbook-label {
+    font-size: 13px;
+    color: #666;
+    margin: 0 0 7px;
+}
+.guestbook-input,
+.guestbook-textarea {
+    width: 100%;
+    border: 1px solid #e5e0d8;
+    border-radius: 4px;
+    background: #fff;
+    color: #3a3a3a;
+    padding: 11px 12px;
+    margin-bottom: 18px;
+    font: 14px/1.7 'Noto Serif KR', serif;
+    outline: none;
+}
+.guestbook-input:focus,
+.guestbook-textarea:focus {
+    border-color: #b9aa96;
+}
+.guestbook-textarea {
+    resize: vertical;
+    min-height: 100px;
+}
+.guestbook-submit {
+    align-self: center;
+    min-width: 150px;
+    padding: 10px 22px;
+    border: 1px solid #d8cfc3;
+    border-radius: 24px;
+    background: #eee9e2;
+    color: #5d554b;
+    font: 13px 'Noto Serif KR', serif;
+    transition: background 0.2s ease;
+}
+.guestbook-submit:hover {
+    background: #e5ded4;
+}
+.guestbook-submit:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+.guestbook-status {
+    width: 100%;
+    max-width: 520px;
+    margin: 22px 0 10px;
+    color: #999;
+    text-align: center;
+    font-size: 12px;
+}
+.guestbook-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.guestbook-entry {
+    padding: 17px 20px;
+    background: #fff;
+    border: 1px solid #eeeae4;
+    border-radius: 6px;
+}
+.guestbook-entry-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+.guestbook-entry-name {
+    color: #5b5146;
+    font-size: 13px;
+    font-weight: 500;
+}
+.guestbook-entry-date {
+    color: #aaa;
+    font-size: 11px;
+    white-space: nowrap;
+}
+.guestbook-entry-message {
+    color: #555;
+    font-size: 13px;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+@media screen and (min-width: 768px) {
+    .guestbook-title { font-size: 26px; }
+}
