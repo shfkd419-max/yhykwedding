@@ -551,6 +551,121 @@
     });
   }
 
+
+  /* ═══════════════════════════════════════════
+     Guestbook (Supabase REST API)
+     ═══════════════════════════════════════════ */
+
+  async function initGuestbook() {
+    const SUPABASE_URL = 'https://sunsrcnwcdmgwormycvj.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN1bnNyY253Y2RtZ3dvcm15Y3ZqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMTgxNTcsImV4cCI6MjExMTY5NDE1N30.fjvTmIm9oBVasny1MifG9nbIzdaKbiTF2r4dmXRt-zU';
+    const form = $('#guestbookForm');
+    const nameInput = $('#guestbookName');
+    const messageInput = $('#guestbookMessage');
+    const submitButton = $('#guestbookSubmit');
+    const status = $('#guestbookStatus');
+    const list = $('#guestbookList');
+
+    if (!form || !nameInput || !messageInput || !submitButton || !status || !list) return;
+
+    const headers = {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+      'Content-Type': 'application/json'
+    };
+
+    function renderEntries(entries) {
+      list.replaceChildren();
+      if (!entries || entries.length === 0) {
+        status.textContent = '첫 번째 축하 메시지를 남겨주세요.';
+        return;
+      }
+      status.textContent = '소중한 축하 메시지 ' + entries.length + '개';
+      entries.forEach(entry => {
+        const article = document.createElement('article');
+        article.className = 'guestbook-entry';
+
+        const head = document.createElement('div');
+        head.className = 'guestbook-entry-head';
+
+        const name = document.createElement('strong');
+        name.className = 'guestbook-entry-name';
+        name.textContent = entry.name;
+
+        const date = document.createElement('time');
+        date.className = 'guestbook-entry-date';
+        const parsedDate = new Date(entry.created_at);
+        date.dateTime = entry.created_at;
+        date.textContent = Number.isNaN(parsedDate.getTime())
+          ? ''
+          : parsedDate.toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' });
+
+        const message = document.createElement('p');
+        message.className = 'guestbook-entry-message';
+        message.textContent = entry.message;
+
+        head.append(name, date);
+        article.append(head, message);
+        list.appendChild(article);
+      });
+    }
+
+    async function loadEntries() {
+      status.textContent = '방명록을 불러오는 중입니다.';
+      try {
+        const response = await fetch(
+          SUPABASE_URL + '/rest/v1/guestbook?select=id,name,message,created_at&order=created_at.desc&limit=100',
+          { headers }
+        );
+        if (!response.ok) {
+          const detail = await response.text();
+          throw new Error('HTTP ' + response.status + (detail ? ': ' + detail : ''));
+        }
+        const entries = await response.json();
+        renderEntries(entries);
+      } catch (error) {
+        console.error('Guestbook load error:', error);
+        status.textContent = '방명록을 불러오지 못했어요. 잠시 후 다시 확인해 주세요.';
+      }
+    }
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const name = nameInput.value.trim();
+      const message = messageInput.value.trim();
+
+      if (!name || name.length > 20 || !message || message.length > 300) {
+        status.textContent = '이름은 1~20자, 메시지는 1~300자로 입력해 주세요.';
+        return;
+      }
+
+      submitButton.disabled = true;
+      submitButton.textContent = '등록 중...';
+      try {
+        const response = await fetch(SUPABASE_URL + '/rest/v1/guestbook', {
+          method: 'POST',
+          headers: { ...headers, Prefer: 'return=minimal' },
+          body: JSON.stringify({ name, message })
+        });
+        if (!response.ok) {
+          const detail = await response.text();
+          throw new Error('HTTP ' + response.status + (detail ? ': ' + detail : ''));
+        }
+        form.reset();
+        await loadEntries();
+        status.textContent = '축하 메시지가 등록되었어요. 감사합니다!';
+      } catch (error) {
+        console.error('Guestbook submit error:', error);
+        status.textContent = '등록에 실패했어요. 잠시 후 다시 시도해 주세요.';
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = '메시지 남기기';
+      }
+    });
+
+    await loadEntries();
+  }
+
   /* ═══════════════════════════════════════════
      Footer
      ═══════════════════════════════════════════ */
@@ -651,6 +766,7 @@
     initPhotoViewer();
     initLocation();
     initAccounts();
+    initGuestbook();
     initFooter();
     initScrollAnimations();
 
