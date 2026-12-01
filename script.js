@@ -504,51 +504,8 @@
     $('#locationAddress').textContent = w.address;
     const mapImage = $('#locationMapImg');
     mapImage.src = 'images/location/1.jpg';
-    mapImage.tabIndex = 0;
-    mapImage.setAttribute('role', 'button');
-    mapImage.setAttribute('aria-label', '약도 크게 보기');
-
-    const mapViewer = document.createElement('div');
-    mapViewer.className = 'location-map-viewer';
-    mapViewer.setAttribute('role', 'dialog');
-    mapViewer.setAttribute('aria-modal', 'true');
-    mapViewer.setAttribute('aria-label', '확대된 약도');
-    mapViewer.setAttribute('aria-hidden', 'true');
-    mapViewer.innerHTML = `
-      <button type="button" class="location-map-viewer-close" aria-label="닫기">&times;</button>
-      <img src="images/location/1.jpg" alt="확대된 약도">
-    `;
-    document.body.appendChild(mapViewer);
-
-    const closeMapViewer = () => {
-      mapViewer.classList.remove('is-open');
-      mapViewer.setAttribute('aria-hidden', 'true');
-    };
-    const openMapViewer = () => {
-      mapViewer.classList.add('is-open');
-      mapViewer.setAttribute('aria-hidden', 'false');
-      mapViewer.querySelector('.location-map-viewer-close').focus();
-    };
-
-    mapImage.addEventListener('click', openMapViewer);
-    mapImage.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        openMapViewer();
-      }
-    });
-    mapViewer.addEventListener('click', (event) => {
-      if (event.target === mapViewer || event.target.closest('.location-map-viewer-close')) {
-        closeMapViewer();
-        mapImage.focus();
-      }
-    });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && mapViewer.classList.contains('is-open')) {
-        closeMapViewer();
-        mapImage.focus();
-      }
-    });
+    mapImage.style.cursor = 'zoom-in';
+    mapImage.addEventListener('click', () => openViewer([mapImage.src], 0));
 
     $('#kakaoMapBtn').href = w.mapLinks.kakao || '#';
     $('#naverMapBtn').href = w.mapLinks.naver || '#';
