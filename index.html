@@ -127,7 +127,11 @@
         </div>
       </div>
       <div class="location-map-container">
-        <img src="" alt="약도" class="location-map" id="locationMapImg">
+        <img src="" alt="약도" class="location-map" id="locationMapImg" role="button" tabindex="0" aria-label="약도 크게 보기">
+      </div>
+      <div class="location-map-lightbox" id="locationMapLightbox" aria-hidden="true">
+        <button class="location-map-lightbox-close" id="locationMapLightboxClose" type="button" aria-label="닫기">×</button>
+        <img src="" alt="확대된 약도" id="locationMapLightboxImage">
       </div>
     </section>
 
