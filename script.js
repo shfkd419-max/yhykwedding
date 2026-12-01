@@ -780,14 +780,11 @@
 
     // Give the hero photo first priority on mobile before scanning lower-page images.
     const heroImage = $('#heroImage');
-    const loadLowerPageImages = async () => {
-      // Show Story as soon as its own photos are found.
-      // Gallery detection starts afterwards so it cannot delay Story 1.
-      const storyImages = await loadImagesFromFolder('story');
-      initStory(storyImages);
-
-      const galleryImages = await loadImagesFromFolder('gallery');
-      initGallery(galleryImages);
+    const loadLowerPageImages = () => {
+      // Detect Story and Gallery at the same time, then render each section
+      // as soon as its own image list is ready.
+      loadImagesFromFolder('story').then(initStory);
+      loadImagesFromFolder('gallery').then(initGallery);
     };
 
     if (heroImage && !heroImage.complete) {
