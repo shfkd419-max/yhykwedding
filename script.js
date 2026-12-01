@@ -340,7 +340,7 @@
     storyImages.forEach((src, i) => {
       const div = document.createElement('div');
       div.className = 'story-image-container fade-in-left';
-      div.innerHTML = `<img src="${src}" alt="스토리 사진 ${i + 1}" loading="lazy">`;
+      div.innerHTML = `<img src="${src}" alt="스토리 사진 ${i + 1}" loading="${i === 0 ? 'eager' : 'lazy'}" ${i === 0 ? 'fetchpriority="high"' : '' }>`;
       div.addEventListener('click', () => openViewer(storyImages, i));
 
       if (i === 0) {
@@ -781,11 +781,12 @@
     // Give the hero photo first priority on mobile before scanning lower-page images.
     const heroImage = $('#heroImage');
     const loadLowerPageImages = async () => {
-      const [storyImages, galleryImages] = await Promise.all([
-        loadImagesFromFolder('story'),
-        loadImagesFromFolder('gallery')
-      ]);
+      // Show Story as soon as its own photos are found.
+      // Gallery detection starts afterwards so it cannot delay Story 1.
+      const storyImages = await loadImagesFromFolder('story');
       initStory(storyImages);
+
+      const galleryImages = await loadImagesFromFolder('gallery');
       initGallery(galleryImages);
     };
 
