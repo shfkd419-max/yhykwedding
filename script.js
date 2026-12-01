@@ -616,8 +616,9 @@
       document.body.classList.add('no-scroll', 'map-lightbox-open');
       mapLightbox.classList.add('active');
       mapLightbox.setAttribute('aria-hidden', 'false');
-      history.pushState({ ...(history.state || {}), mapLightboxOpen: true }, '', window.location.href);
       mapHistoryEntry = true;
+      // A distinct hash entry is more consistently handled by mobile in-app browsers.
+      history.pushState({ ...(history.state || {}), mapLightboxOpen: true }, '', '#map-viewer');
     };
     const closeMapLightbox = (fromPopState = false) => {
       if (!mapLightbox.classList.contains('active')) return;
