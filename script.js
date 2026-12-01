@@ -502,7 +502,109 @@
     const w = CONFIG.wedding;
     $('#locationVenue').textContent = w.venue;
     $('#locationAddress').textContent = w.address;
-    $('#locationMapImg').src = 'images/location/1.jpg';
+    const mapImg = $('#locationMapImg');
+    mapImg.src = 'images/location/1.jpg';
+
+    // 약도 전용 확대 뷰어: 기존 갤러리 사진 뷰어에는 영향을 주지 않음
+    const mapViewer = $('#mapZoomViewer');
+    const mapStage = $('#mapZoomStage');
+    const mapViewerImg = $('#mapZoomImage');
+    let mapScale = 1;
+    let mapX = 0;
+    let mapY = 0;
+    let mapStartDistance = 0;
+    let mapStartScale = 1;
+    let mapStartX = 0;
+    let mapStartY = 0;
+    let mapStartMidX = 0;
+    let mapStartMidY = 0;
+    let mapLastTouchX = 0;
+    let mapLastTouchY = 0;
+
+    const renderMapTransform = () => {
+      mapViewerImg.style.transform = `translate(${mapX}px, ${mapY}px) scale(${mapScale})`;
+    };
+    const resetMapZoom = () => {
+      mapScale = 1;
+      mapX = 0;
+      mapY = 0;
+      renderMapTransform();
+    };
+    const closeMapZoom = () => {
+      mapViewer.classList.remove('active');
+      document.body.classList.remove('no-scroll');
+      resetMapZoom();
+    };
+    const openMapZoom = () => {
+      mapViewerImg.src = mapImg.currentSrc || mapImg.src;
+      mapViewer.classList.add('active');
+      document.body.classList.add('no-scroll');
+      resetMapZoom();
+    };
+    const clampMapScale = value => Math.min(5, Math.max(1, value));
+    const distance = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+
+    mapImg.addEventListener('click', openMapZoom);
+    $('#mapZoomClose').addEventListener('click', closeMapZoom);
+    mapViewer.addEventListener('click', e => {
+      if (e.target === mapViewer) closeMapZoom();
+    });
+    $('#mapZoomIn').addEventListener('click', () => {
+      mapScale = clampMapScale(mapScale + 0.5);
+      renderMapTransform();
+    });
+    $('#mapZoomOut').addEventListener('click', () => {
+      mapScale = clampMapScale(mapScale - 0.5);
+      if (mapScale === 1) { mapX = 0; mapY = 0; }
+      renderMapTransform();
+    });
+    $('#mapZoomReset').addEventListener('click', resetMapZoom);
+
+    mapStage.addEventListener('touchstart', e => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        mapStartDistance = distance(e.touches[0], e.touches[1]);
+        mapStartScale = mapScale;
+        mapStartX = mapX;
+        mapStartY = mapY;
+        mapStartMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        mapStartMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      } else if (e.touches.length === 1) {
+        mapLastTouchX = e.touches[0].clientX;
+        mapLastTouchY = e.touches[0].clientY;
+      }
+    }, { passive: false });
+    mapStage.addEventListener('touchmove', e => {
+      if (e.touches.length === 2 && mapStartDistance) {
+        e.preventDefault();
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        mapScale = clampMapScale(mapStartScale * distance(e.touches[0], e.touches[1]) / mapStartDistance);
+        mapX = mapStartX + (midX - mapStartMidX);
+        mapY = mapStartY + (midY - mapStartMidY);
+        if (mapScale === 1) { mapX = 0; mapY = 0; }
+        renderMapTransform();
+      } else if (e.touches.length === 1 && mapScale > 1) {
+        e.preventDefault();
+        const touch = e.touches[0];
+        mapX += touch.clientX - mapLastTouchX;
+        mapY += touch.clientY - mapLastTouchY;
+        mapLastTouchX = touch.clientX;
+        mapLastTouchY = touch.clientY;
+        renderMapTransform();
+      }
+    }, { passive: false });
+    mapStage.addEventListener('touchend', e => {
+      if (e.touches.length < 2) mapStartDistance = 0;
+      if (e.touches.length === 1) {
+        mapLastTouchX = e.touches[0].clientX;
+        mapLastTouchY = e.touches[0].clientY;
+      }
+    });
+    document.addEventListener('keydown', e => {
+      if (mapViewer.classList.contains('active') && e.key === 'Escape') closeMapZoom();
+    });
+
     $('#kakaoMapBtn').href = w.mapLinks.kakao || '#';
     $('#naverMapBtn').href = w.mapLinks.naver || '#';
 
