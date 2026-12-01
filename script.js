@@ -201,7 +201,12 @@
 
   function initHero() {
     const heroImg = $('#heroImage');
-    if (heroImg) heroImg.src = 'images/hero/1.jpg';
+    if (heroImg) {
+      heroImg.loading = 'eager';
+      heroImg.fetchPriority = 'high';
+      heroImg.decoding = 'async';
+      heroImg.src = 'images/hero/1.jpg';
+    }
 
     $('#heroDate').textContent = formatDateShort(CONFIG.wedding.date, CONFIG.wedding.time);
     $('#heroNames').textContent = `${CONFIG.groom.name} & ${CONFIG.bride.name}`;
@@ -773,15 +778,23 @@
     // Start petal animation
     initPetals();
 
-    // Auto-detect story and gallery images in parallel
-    const [storyImages, galleryImages] = await Promise.all([
-      loadImagesFromFolder('story'),
-      loadImagesFromFolder('gallery')
-    ]);
+    // Give the hero photo first priority on mobile before scanning lower-page images.
+    const heroImage = $('#heroImage');
+    const loadLowerPageImages = async () => {
+      const [storyImages, galleryImages] = await Promise.all([
+        loadImagesFromFolder('story'),
+        loadImagesFromFolder('gallery')
+      ]);
+      initStory(storyImages);
+      initGallery(galleryImages);
+    };
 
-    // Render sections with discovered images
-    initStory(storyImages);
-    initGallery(galleryImages);
+    if (heroImage && !heroImage.complete) {
+      heroImage.addEventListener('load', loadLowerPageImages, { once: true });
+      heroImage.addEventListener('error', loadLowerPageImages, { once: true });
+    } else {
+      loadLowerPageImages();
+    }
   }
 
   if (document.readyState === 'loading') {
