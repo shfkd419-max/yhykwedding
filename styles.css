@@ -604,9 +604,41 @@ a {
     right: 10px;
 }
 
+.viewer-zoom-controls {
+    position: absolute;
+    left: 50%;
+    bottom: 62px;
+    transform: translateX(-50%);
+    z-index: 9002;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 9px;
+    border-radius: 28px;
+    background: rgba(25, 25, 25, 0.78);
+}
+
+.viewer-zoom-controls button {
+    min-width: 40px;
+    height: 40px;
+    padding: 0 11px;
+    border: 1px solid rgba(255, 255, 255, 0.38);
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    font-family: inherit;
+    font-size: 21px;
+    line-height: 1;
+}
+
+.viewer-zoom-controls button:last-child {
+    min-width: 66px;
+    font-size: 13px;
+}
+
 .viewer-counter {
     position: absolute;
-    bottom: 30px;
+    bottom: 22px;
     left: 50%;
     transform: translateX(-50%);
     color: #fff;
