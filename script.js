@@ -37,36 +37,35 @@
      Image Auto-Detection
      ═══════════════════════════════════════════ */
 
-  async function loadImagesFromFolder(folder, maxAttempts = 50) {
-    const images = [];
-    const batchSize = 5;
+  function loadImagesFromFolder(folder, maxAttempts = 50) {
+    return new Promise(resolve => {
+        const images = [];
+        let current = 1;
+        let consecutiveFails = 0;
 
-    // Check only whether files exist. Do not download full photos here.
-    // The actual photo elements load later using their existing lazy-loading
-    // and scroll-reveal behavior.
-    for (let start = 1; start <= maxAttempts; start += batchSize) {
-      const numbers = Array.from(
-        { length: Math.min(batchSize, maxAttempts - start + 1) },
-        (_, index) => start + index
-      );
-
-      const results = await Promise.all(numbers.map(async number => {
-        const path = `images/${folder}/${number}.jpg`;
-        try {
-          const response = await fetch(path, { method: 'HEAD' });
-          return { number, path, exists: response.ok };
-        } catch (error) {
-          return { number, path, exists: false };
+        function tryNext() {
+            if (current > maxAttempts || consecutiveFails >= 3) {
+                resolve(images);
+                return;
+            }
+            const img = new Image();
+            const path = `images/${folder}/${current}.jpg`;
+            img.onload = function() {
+                images.push(path);
+                consecutiveFails = 0;
+                current++;
+                tryNext();
+            };
+            img.onerror = function() {
+                consecutiveFails++;
+                current++;
+                tryNext();
+            };
+            img.src = path;
         }
-      }));
 
-      for (const result of results) {
-        if (!result.exists) return images;
-        images.push(result.path);
-      }
-    }
-
-    return images;
+        tryNext();
+    });
   }
 
   /* ═══════════════════════════════════════════
@@ -202,12 +201,7 @@
 
   function initHero() {
     const heroImg = $('#heroImage');
-    if (heroImg) {
-      heroImg.loading = 'eager';
-      heroImg.fetchPriority = 'high';
-      heroImg.decoding = 'async';
-      heroImg.src = 'images/hero/1.jpg';
-    }
+    if (heroImg) heroImg.src = 'images/hero/1.jpg';
 
     $('#heroDate').textContent = formatDateShort(CONFIG.wedding.date, CONFIG.wedding.time);
     $('#heroNames').textContent = `${CONFIG.groom.name} & ${CONFIG.bride.name}`;
@@ -341,7 +335,7 @@
     storyImages.forEach((src, i) => {
       const div = document.createElement('div');
       div.className = 'story-image-container fade-in-left';
-      div.innerHTML = `<img src="${src}" alt="스토리 사진 ${i + 1}" loading="${i === 0 ? 'eager' : 'lazy'}" ${i === 0 ? 'fetchpriority="high"' : '' }>`;
+      div.innerHTML = `<img src="${src}" alt="스토리 사진 ${i + 1}" loading="lazy">`;
       div.addEventListener('click', () => openViewer(storyImages, i));
 
       if (i === 0) {
@@ -779,21 +773,15 @@
     // Start petal animation
     initPetals();
 
-    // Give the hero photo first priority on mobile before scanning lower-page images.
-    const heroImage = $('#heroImage');
-    const loadLowerPageImages = () => {
-      // Detect Story and Gallery at the same time, then render each section
-      // as soon as its own image list is ready.
-      loadImagesFromFolder('story').then(initStory);
-      loadImagesFromFolder('gallery').then(initGallery);
-    };
+    // Auto-detect story and gallery images in parallel
+    const [storyImages, galleryImages] = await Promise.all([
+      loadImagesFromFolder('story'),
+      loadImagesFromFolder('gallery')
+    ]);
 
-    if (heroImage && !heroImage.complete) {
-      heroImage.addEventListener('load', loadLowerPageImages, { once: true });
-      heroImage.addEventListener('error', loadLowerPageImages, { once: true });
-    } else {
-      loadLowerPageImages();
-    }
+    // Render sections with discovered images
+    initStory(storyImages);
+    initGallery(galleryImages);
   }
 
   if (document.readyState === 'loading') {
