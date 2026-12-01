@@ -773,12 +773,13 @@
     // Start petal animation
     initPetals();
 
-    // Render known image lists immediately. The browser loads the actual
-    // image files independently, while native lazy loading and scroll
-    // animations remain in place.
-    const storyImages = Array.from({ length: 4 }, (_, i) => `images/story/${i + 1}.jpg`);
-    const galleryImages = Array.from({ length: 18 }, (_, i) => `images/gallery/${i + 1}.jpg`);
+    // Auto-detect story and gallery images in parallel
+    const [storyImages, galleryImages] = await Promise.all([
+      loadImagesFromFolder('story'),
+      loadImagesFromFolder('gallery')
+    ]);
 
+    // Render sections with discovered images
     initStory(storyImages);
     initGallery(galleryImages);
   }
