@@ -605,17 +605,39 @@
     const mapZoomResetButton = $('#locationMapZoomReset');
     mapImg.src = 'images/location/1.jpg';
 
+    let mapScrollY = 0;
+    let mapHistoryEntry = false;
+
     const openMapLightbox = () => {
+      if (mapLightbox.classList.contains('active')) return;
+      mapScrollY = window.scrollY;
       mapLightboxImage.src = mapImg.src;
+      document.body.style.top = `-${mapScrollY}px`;
+      document.body.classList.add('no-scroll', 'map-lightbox-open');
       mapLightbox.classList.add('active');
       mapLightbox.setAttribute('aria-hidden', 'false');
-      document.body.classList.add('map-lightbox-open');
+      history.pushState({ ...(history.state || {}), mapLightboxOpen: true }, '', window.location.href);
+      mapHistoryEntry = true;
     };
-    const closeMapLightbox = () => {
+    const closeMapLightbox = (fromPopState = false) => {
+      if (!mapLightbox.classList.contains('active')) return;
       mapLightbox.classList.remove('active');
       mapLightbox.setAttribute('aria-hidden', 'true');
-      document.body.classList.remove('map-lightbox-open');
+      document.body.classList.remove('no-scroll', 'map-lightbox-open');
+      document.body.style.top = '';
+      requestAnimationFrame(() => {
+        window.scrollTo(0, mapScrollY);
+        requestAnimationFrame(() => window.scrollTo(0, mapScrollY));
+      });
+      if (mapHistoryEntry) {
+        mapHistoryEntry = false;
+        if (!fromPopState) history.back();
+      }
     };
+
+    window.addEventListener('popstate', () => {
+      if (mapLightbox.classList.contains('active')) closeMapLightbox(true);
+    });
 
     mapImg.addEventListener('click', openMapLightbox);
     mapImg.addEventListener('keydown', (event) => {
