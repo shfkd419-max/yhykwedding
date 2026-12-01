@@ -531,6 +531,104 @@
     mapLightbox.addEventListener('click', (event) => {
       if (event.target === mapLightbox) closeMapLightbox();
     });
+
+    // 지도 확대/이동: 모바일 두 손가락 핀치, 확대 후 한 손가락 이동, PC 휠 확대
+    let mapScale = 1;
+    let mapTranslateX = 0;
+    let mapTranslateY = 0;
+    let pinchStartDistance = 0;
+    let pinchStartScale = 1;
+    let lastTouchX = 0;
+    let lastTouchY = 0;
+
+    const applyMapTransform = () => {
+      mapLightboxImage.style.transform =
+        `translate(${mapTranslateX}px, ${mapTranslateY}px) scale(${mapScale})`;
+    };
+    const resetMapZoom = () => {
+      mapScale = 1;
+      mapTranslateX = 0;
+      mapTranslateY = 0;
+      applyMapTransform();
+    };
+    const getTouchDistance = (touches) => {
+      const dx = touches[0].clientX - touches[1].clientX;
+      const dy = touches[0].clientY - touches[1].clientY;
+      return Math.hypot(dx, dy);
+    };
+
+    mapLightboxImage.addEventListener('touchstart', (event) => {
+      if (event.touches.length === 2) {
+        pinchStartDistance = getTouchDistance(event.touches);
+        pinchStartScale = mapScale;
+      } else if (event.touches.length === 1) {
+        lastTouchX = event.touches[0].clientX;
+        lastTouchY = event.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    mapLightboxImage.addEventListener('touchmove', (event) => {
+      if (event.touches.length === 2) {
+        event.preventDefault();
+        const distance = getTouchDistance(event.touches);
+        if (pinchStartDistance > 0) {
+          mapScale = Math.min(5, Math.max(1, pinchStartScale * distance / pinchStartDistance));
+          if (mapScale === 1) {
+            mapTranslateX = 0;
+            mapTranslateY = 0;
+          }
+          applyMapTransform();
+        }
+      } else if (event.touches.length === 1 && mapScale > 1) {
+        event.preventDefault();
+        const touch = event.touches[0];
+        mapTranslateX += touch.clientX - lastTouchX;
+        mapTranslateY += touch.clientY - lastTouchY;
+        lastTouchX = touch.clientX;
+        lastTouchY = touch.clientY;
+        applyMapTransform();
+      }
+    }, { passive: false });
+
+    mapLightboxImage.addEventListener('touchend', (event) => {
+      if (event.touches.length < 2) pinchStartDistance = 0;
+    });
+
+    mapLightboxImage.addEventListener('wheel', (event) => {
+      event.preventDefault();
+      mapScale = Math.min(5, Math.max(1, mapScale * (event.deltaY < 0 ? 1.15 : 0.87)));
+      if (mapScale === 1) {
+        mapTranslateX = 0;
+        mapTranslateY = 0;
+      }
+      applyMapTransform();
+    }, { passive: false });
+
+    mapLightboxImage.addEventListener('dblclick', (event) => {
+      event.preventDefault();
+      if (mapScale > 1) {
+        resetMapZoom();
+      } else {
+        mapScale = 2.5;
+        applyMapTransform();
+      }
+    });
+
+    const originalOpenMapLightbox = openMapLightbox;
+    const openMapLightboxWithReset = () => {
+      resetMapZoom();
+      originalOpenMapLightbox();
+    };
+    mapImg.removeEventListener('click', openMapLightbox);
+    mapImg.addEventListener('click', openMapLightboxWithReset);
+    mapImg.removeEventListener('keydown', openMapLightbox);
+    mapImg.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openMapLightboxWithReset();
+      }
+    });
+
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && mapLightbox.classList.contains('active')) {
         closeMapLightbox();
