@@ -502,7 +502,41 @@
     const w = CONFIG.wedding;
     $('#locationVenue').textContent = w.venue;
     $('#locationAddress').textContent = w.address;
-    $('#locationMapImg').src = 'images/location/1.jpg';
+    const mapImg = $('#locationMapImg');
+    const mapLightbox = $('#locationMapLightbox');
+    const mapLightboxImage = $('#locationMapLightboxImage');
+    const mapLightboxClose = $('#locationMapLightboxClose');
+    mapImg.src = 'images/location/1.jpg';
+
+    const openMapLightbox = () => {
+      mapLightboxImage.src = mapImg.src;
+      mapLightbox.classList.add('active');
+      mapLightbox.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('map-lightbox-open');
+    };
+    const closeMapLightbox = () => {
+      mapLightbox.classList.remove('active');
+      mapLightbox.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('map-lightbox-open');
+    };
+
+    mapImg.addEventListener('click', openMapLightbox);
+    mapImg.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openMapLightbox();
+      }
+    });
+    mapLightboxClose.addEventListener('click', closeMapLightbox);
+    mapLightbox.addEventListener('click', (event) => {
+      if (event.target === mapLightbox) closeMapLightbox();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && mapLightbox.classList.contains('active')) {
+        closeMapLightbox();
+      }
+    });
+
     $('#kakaoMapBtn').href = w.mapLinks.kakao || '#';
     $('#naverMapBtn').href = w.mapLinks.naver || '#';
 
